@@ -1,10 +1,8 @@
 #pragma once
-
 #include "BPBS_Types.h"
 #include "BPBS_Cache.h"
 #include "BPBS_MetaCache.h"
 #include "BPBS_CancellationToken.h"
-
 #include <QList>
 #include <QHash>
 #include <QString>
@@ -14,7 +12,6 @@
 #include <condition_variable>
 #include <atomic>
 #include <optional>
-
 class BPBS_DemandQueue {
 public:
     explicit BPBS_DemandQueue(int maxWorkers);
@@ -36,7 +33,7 @@ public:
                                          std::atomic<bool>* pauseFlag);
     void finishTask(int workerId, QString* outReleasedP1File = nullptr);
     void markCompleted(const QString& filePath);
-    void setMemorySuspended(bool suspended);
+    void setMemorySuspended(bool suspended, int triggerRank = -1);
     [[nodiscard]] bool isMemorySuspended() const noexcept;
     BPBS_PreemptResult preemptP1(const QString& filePath, bool isFastStorage);
     void clearP1File();

@@ -9,13 +9,13 @@ class AudioDecoderDSD : public XAudioDecoder {
 
 public:
     bool execute(
-        const QString& filePath, 
-        int trackIndex, 
-        int channelIndex, 
+        const QString& filePath,
+        int trackIndex,
+        int channelIndex,
         int sourceBitDepth,
         PCMDataVariant& outPcmData,
-        AudioDecoderTypes::AudioMetadata& outMetadata, 
-        AudioDecoderTypes::LogCallback logCb, 
+        AudioDecoderTypes::AudioMetadata& outMetadata,
+        AudioDecoderTypes::LogCallback logCb,
         ExecutionMode mode,
         double startSec = 0.0,
         double endSec = 0.0

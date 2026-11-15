@@ -4,14 +4,12 @@
 #include "BPBS_Generator.h"
 #include "BPBS_Utils.h"
 #include "AppConfig.h"
-
 #include <QFileInfo>
 #include <QDir>
 #include <QThread>
 #include <algorithm>
 #include <cmath>
 #include <cstring>
-
 namespace {
     constexpr size_t READ_CHUNK_SIZE = 32768;
     QString normalizeDirPath(const QString& path) {
@@ -21,7 +19,6 @@ namespace {
         return clean;
     }
 }
-
 BPBS_Worker::BPBS_Worker(int workerId,
                          int bucketIdPadding,
                          BPBS_DemandQueue& queue,
@@ -45,7 +42,6 @@ BPBS_Worker::BPBS_Worker(int workerId,
 {
     setAutoDelete(true);
 }
-
 void BPBS_Worker::splitPath(const QString& fullPath, QString& outDomain, QString& outFileName) {
     QString clean = normalizeDirPath(fullPath);
     int lastSlash = clean.lastIndexOf('/');
@@ -57,7 +53,6 @@ void BPBS_Worker::splitPath(const QString& fullPath, QString& outDomain, QString
         outFileName = clean;
     }
 }
-
 void BPBS_Worker::run() {
     QThread::currentThread()->setPriority(QThread::LowPriority);
     QElapsedTimer bucketTimer;
@@ -130,13 +125,11 @@ void BPBS_Worker::run() {
     }
     emit bucketFinished(m_workerId, bucketTimer.elapsed());
 }
-
 void BPBS_Worker::checkPause() {
     while (m_pauseFlag->load(std::memory_order_relaxed) && !m_stopFlag->load(std::memory_order_relaxed)) {
         QThread::msleep(100);
     }
 }
-
 int BPBS_Worker::getRequiredFftSize(int height) const noexcept {
     const auto& opts = AppConfig::FFT_SIZE_OPTIONS;
     for (int size : opts) {
@@ -144,7 +137,6 @@ int BPBS_Worker::getRequiredFftSize(int height) const noexcept {
     }
     return opts.back();
 }
-
 QImage BPBS_Worker::downsampleIndexed8(const QImage& src, int targetW, int targetH) const {
     if (src.isNull() || src.format() != QImage::Format_Indexed8) return QImage();
     const int srcW = src.width();
@@ -162,7 +154,6 @@ QImage BPBS_Worker::downsampleIndexed8(const QImage& src, int targetW, int targe
     }
     return dst;
 }
-
 bool BPBS_Worker::processSingleFile(const BPBS_DemandItem& item,
                                     const BPBS_CalcParams& calcParams,
                                     const BPBS_VisualParams& visualParams,
@@ -376,15 +367,17 @@ bool BPBS_Worker::processSingleFile(const BPBS_DemandItem& item,
     bool shouldSuspend = false;
     bool accepted = m_cache.insert(asset, m_queue.currentB(), shouldSuspend);
     if (shouldSuspend) {
-        m_queue.setMemorySuspended(true);
+        m_queue.setMemorySuspended(true, item.rank);
     }
     m_metaCache.tryUpgrade(item.filePath, item.fileSize, MetadataPriority::WorkerDecoded, info);
     m_queue.markCompleted(item.filePath);
     if (accepted) {
         emit thumbnailReady(item.filePath);
+    } else if (errorMsg.isEmpty()) {
+        errorMsg = tr("缓存已满");
     }
     emit metadataReady(item.filePath, info);
-    if (decoder.isTruncated()) {
+    if (accepted && decoder.isTruncated()) {
         errorMsg += "WARNING_TRUNCATED";
     }
     elapsedMsOut = fileTimer.elapsed();

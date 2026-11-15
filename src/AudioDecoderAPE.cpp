@@ -72,9 +72,9 @@ namespace {
         return false;
     }
     template <typename T>
-    int64_t find_pattern(const std::vector<T, AlignedAllocator<T, 64>>& haystack, 
+    int64_t find_pattern(const std::vector<T, AlignedAllocator<T, 64>>& haystack,
                          const std::vector<T, AlignedAllocator<T, 64>>& source_for_needle,
-                         size_t needle_offset, size_t needle_len) 
+                         size_t needle_offset, size_t needle_len)
     {
         if (needle_offset + needle_len > source_for_needle.size()) return -1;
         if (haystack.size() < needle_len) return -1;
@@ -82,7 +82,7 @@ namespace {
         auto needle_end = needle_begin + needle_len;
         size_t limit = std::min(haystack.size() - needle_len, MAX_SEARCH_LIMIT);
         auto search_limit_it = haystack.begin() + limit;
-        auto it1 = std::search(haystack.begin(), search_limit_it, 
+        auto it1 = std::search(haystack.begin(), search_limit_it,
                               needle_begin, needle_end);
         if (it1 == search_limit_it) {
             return -1;
@@ -91,7 +91,7 @@ namespace {
             auto it2 = std::search(it1 + 1, search_limit_it,
                                    needle_begin, needle_end);
             if (it2 != search_limit_it) {
-                return -2; 
+                return -2;
             }
         }
         return std::distance(haystack.begin(), it1);
@@ -100,9 +100,9 @@ namespace {
         std::vector<double> cuts;
         cuts.reserve(n + 1);
         cuts.push_back(0.0);
-        if (n <= 1) { 
-            cuts.push_back(duration); 
-            return cuts; 
+        if (n <= 1) {
+            cuts.push_back(duration);
+            return cuts;
         }
         int64_t total_sec = static_cast<int64_t>(duration);
         int64_t base = total_sec / n;
@@ -116,7 +116,7 @@ namespace {
             current_pos += base;
             cuts.push_back(static_cast<double>(current_pos));
         }
-        cuts.back() = duration;  
+        cuts.back() = duration;
         return cuts;
     }
     template <typename T>
@@ -153,7 +153,7 @@ namespace {
         BatchFullLoadFFmpegRAII::BatchFullLoadFramePtr frame = BatchFullLoadFFmpegRAII::make_frame();
         double time_base = av_q2d(stream->time_base);
         bool finished = false;
-        double next_expected_time = start_sec; 
+        double next_expected_time = start_sec;
         out_pcm.clear();
         try { out_pcm.reserve(static_cast<size_t>((end_sec - start_sec) * codecCtx->sample_rate * 1.2)); } catch(...) {}
         while (!finished && !has_error && av_read_frame(fmt_ctx, pkt.get()) >= 0) {
@@ -197,8 +197,8 @@ namespace {
                             int out_skip = static_cast<int>(skip_samples * ratio);
                             int out_keep = out_samples - out_skip;
                             if (out_keep > 0) {
-                                out_pcm.insert(out_pcm.end(), 
-                                               temp_buffer.begin() + out_skip, 
+                                out_pcm.insert(out_pcm.end(),
+                                               temp_buffer.begin() + out_skip,
                                                temp_buffer.begin() + out_skip + out_keep);
                             }
                         }
@@ -219,11 +219,11 @@ namespace {
     }
     template <typename T>
     void worker_entry(
-        int id, 
-        SharedFileBuffer memFile, 
-        QString filePath, 
+        int id,
+        SharedFileBuffer memFile,
+        QString filePath,
         bool isMemMode,
-        int trackIdx, int chIdx, 
+        int trackIdx, int chIdx,
         double start, double end,
         std::vector<ChunkResult<T>>* results,
         std::atomic<bool>* has_error
@@ -248,6 +248,7 @@ namespace {
             (*results)[id].valid_offset = 0;
         }
     }
+    // Based on "No more than 25% of the time consuming on Single CPU_Thread": Time_Consuming = 36072647 / CPU_Thread + 404211
     int get_w_limit(int t) {
         if (t >= 5 && t <= 8) return 1;
         if (t >= 9 && t <= 13) return 2;
@@ -365,7 +366,7 @@ namespace {
                             break;
                         }
                         std::vector<T, AlignedAllocator<T, 64>> anchor(
-                            curr.raw_data.begin() + anchor_start_idx, 
+                            curr.raw_data.begin() + anchor_start_idx,
                             curr.raw_data.begin() + anchor_start_idx + ANCHOR_SIZE
                         );
                         int64_t pos = find_pattern(next.raw_data, anchor, 0, ANCHOR_SIZE);
@@ -405,10 +406,10 @@ namespace {
                     try { final_pcm.resize(total_len); } catch(...) { return false; }
                     T* dst = final_pcm.data();
                     size_t write_pos = 0;
-                    for (auto& r : results) { 
+                    for (auto& r : results) {
                         if (r.valid_length > 0) {
-                            std::memcpy(dst + write_pos, 
-                                        r.raw_data.data() + r.valid_offset, 
+                            std::memcpy(dst + write_pos,
+                                        r.raw_data.data() + r.valid_offset,
                                         r.valid_length * sizeof(T));
                             write_pos += r.valid_length;
                         }
@@ -425,7 +426,7 @@ namespace {
                 if (t >= 2 && t <= 4) goto LABEL_V;
                 goto LABEL_W;
             LABEL_W:
-                w++; 
+                w++;
                 {
                     int max_w = get_w_limit(t);
                     if (w <= max_w) {
@@ -444,10 +445,10 @@ namespace {
                 x++;
                 if (x == 1) {
                     if (problem_cut_index != -1) {
-                        shift_offsets[problem_cut_index] -= 10.0; 
+                        shift_offsets[problem_cut_index] -= 10.0;
                         if (logCb) logCb(AudioDecoderAPE::tr("        [偏移] 分割点%1 向前移动10秒").arg(problem_cut_index));
                     }
-                    continue; 
+                    continue;
                 } else {
                     return false;
                 }
@@ -455,13 +456,13 @@ namespace {
                 y++;
                 if (y == 1) {
                     if (problem_cut_index != -1) {
-                        shift_offsets[problem_cut_index] = -10.0; 
+                        shift_offsets[problem_cut_index] = -10.0;
                         if (logCb) logCb(AudioDecoderAPE::tr("        [偏移] 分割点%1 向前移动10秒").arg(problem_cut_index));
                     }
                     continue;
                 } else if (y == 2) {
                     if (problem_cut_index != -1) {
-                        shift_offsets[problem_cut_index] = 10.0; 
+                        shift_offsets[problem_cut_index] = 10.0;
                         if (logCb) logCb(AudioDecoderAPE::tr("        [偏移] 分割点%1 向后移动10秒").arg(problem_cut_index));
                     }
                     continue;
@@ -475,13 +476,13 @@ namespace {
 }
 
 bool AudioDecoderAPE::execute(
-    const QString& filePath, 
-    int trackIndex, 
-    int channelIndex, 
+    const QString& filePath,
+    int trackIndex,
+    int channelIndex,
     int sourceBitDepth,
     PCMDataVariant& outPcmData,
-    AudioDecoderTypes::AudioMetadata& outMetadata, 
-    AudioDecoderTypes::LogCallback logCb, 
+    AudioDecoderTypes::AudioMetadata& outMetadata,
+    AudioDecoderTypes::LogCallback logCb,
     ExecutionMode mode,
     double startSec,
     double endSec

@@ -2,18 +2,15 @@
 #include "BPBS_Worker.h"
 #include "StorageTopologyAnalyzer.h"
 #include "TextEncodingHelper.h"
-
 #include <QtConcurrent>
 #include <QFileInfo>
 #include <QDateTime>
 #include <algorithm>
-
 extern "C" {
 #include <libavformat/avformat.h>
 #include <libavcodec/avcodec.h>
 #include <libavutil/dict.h>
 }
-
 #ifdef Q_OS_WIN
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -23,7 +20,6 @@ extern "C" {
 #ifdef __linux__
 #include <malloc.h>
 #endif
-
 BPBS_Processor::BPBS_Processor(QObject *parent)
     : QObject(parent)
     , m_demandQueue((std::max)(1, QThread::idealThreadCount() - 4))
@@ -42,11 +38,9 @@ BPBS_Processor::BPBS_Processor(QObject *parent)
     m_metaProbeThread->setParent(this);
     m_metaProbeThread->start(QThread::LowestPriority);
 }
-
 BPBS_Processor::~BPBS_Processor() {
     cleanupThreads();
 }
-
 void BPBS_Processor::setFolderFileList(const QString& domainId, const QList<BPBS_DemandItem>& allFiles) {
     QString cleanDomain = QDir::cleanPath(domainId);
     cleanDomain.replace('\\', '/');
@@ -77,7 +71,6 @@ void BPBS_Processor::setFolderFileList(const QString& domainId, const QList<BPBS
     }
     m_metaProbeCv.notify_all();
 }
-
 void BPBS_Processor::requestViewportUpdate(int firstRow, int lastRow) {
     m_pendingFirstRow = firstRow;
     m_pendingLastRow = lastRow;
@@ -85,7 +78,6 @@ void BPBS_Processor::requestViewportUpdate(int firstRow, int lastRow) {
         m_debounceTimer->start();
     }
 }
-
 void BPBS_Processor::onDebounceTimeout() {
     uint64_t currentFingerprint = 0;
     {
@@ -105,7 +97,6 @@ void BPBS_Processor::onDebounceTimeout() {
     m_metaProbeCv.notify_all();
     m_ioReaderCv.notify_all();
 }
-
 void BPBS_Processor::updatePreviewSettings(const BPBS_Settings& settings) {
     std::lock_guard<std::mutex> lock(m_settingsMutex);
     m_currentCalcParams = settings.calcParams();
@@ -114,13 +105,17 @@ void BPBS_Processor::updatePreviewSettings(const BPBS_Settings& settings) {
         m_debounceTimer->start();
     }
 }
-
 void BPBS_Processor::updateForegroundMetadata(const QString& filePath, const BPBS_AudioMetadata& meta) {
     if (m_metaCache.tryUpgrade(filePath, meta.fileSizeBytes, MetadataPriority::ForegroundFocus, meta)) {
         emit metadataReady(filePath, meta);
     }
 }
-
+void BPBS_Processor::setIconRetentionCount(int count) {
+    m_cache.setMaxRetainedIconCount(count);
+}
+int BPBS_Processor::iconRetentionCount() const {
+    return m_cache.maxRetainedIconCount();
+}
 void BPBS_Processor::updatePalette(const QString& paletteId, bool inverted, bool negative) {
     {
         std::lock_guard<std::mutex> lock(m_settingsMutex);
@@ -135,34 +130,27 @@ void BPBS_Processor::updatePalette(const QString& paletteId, bool inverted, bool
         emit thumbnailReady(path);
     }
 }
-
 BPBS_Settings BPBS_Processor::currentSettings() const {
     std::lock_guard<std::mutex> lock(m_settingsMutex);
     BPBS_Settings s;
     return s;
 }
-
 QString BPBS_Processor::currentDomain() const {
     return m_currentDomain;
 }
-
 BPBS_PreemptResult BPBS_Processor::requestPreempt(const QString& filePath) {
     bool isFast = m_isFastStorage.load(std::memory_order_relaxed);
     return m_demandQueue.preemptP1(filePath, isFast);
 }
-
 void BPBS_Processor::clearP1File() {
     m_demandQueue.clearP1File();
 }
-
 void BPBS_Processor::freezeForExport() {
     m_demandQueue.setPaused(true);
 }
-
 void BPBS_Processor::unfreezeFromExport() {
     m_demandQueue.setPaused(false);
 }
-
 void BPBS_Processor::startPreviewWorkers() {
     if (m_stopFlag.load(std::memory_order_relaxed)) {
         return;
@@ -199,24 +187,20 @@ void BPBS_Processor::startPreviewWorkers() {
         m_workerPool->start(worker);
     }
 }
-
 void BPBS_Processor::pause() {
     m_pauseFlag.store(true, std::memory_order_relaxed);
     m_demandQueue.setPaused(true);
 }
-
 void BPBS_Processor::resume() {
     m_pauseFlag.store(false, std::memory_order_relaxed);
     m_demandQueue.setPaused(false);
 }
-
 void BPBS_Processor::stop() {
     m_stopFlag.store(true, std::memory_order_relaxed);
     m_demandQueue.stop();
     m_ioReaderCv.notify_all();
     m_metaProbeCv.notify_all();
 }
-
 void BPBS_Processor::cleanupThreads() {
     stop();
     if (m_debounceTimer) m_debounceTimer->stop();
@@ -254,14 +238,12 @@ void BPBS_Processor::cleanupThreads() {
     malloc_trim(0);
 #endif
 }
-
 void BPBS_Processor::setMetadataProbingPaused(bool visible) {
     m_metaProbePaused.store(!visible, std::memory_order_relaxed);
     if (visible) {
         m_metaProbeCv.notify_all();
     }
 }
-
 void BPBS_Processor::runMetadataProbeLoop() {
     while (!m_stopFlag.load(std::memory_order_relaxed)) {
         QString filePath;
@@ -284,7 +266,6 @@ void BPBS_Processor::runMetadataProbeLoop() {
         probeSingleFileMetadata(filePath);
     }
 }
-
 void BPBS_Processor::probeSingleFileMetadata(const QString& filePath) {
     qint64 fileSize = QFileInfo(filePath).size();
     if (fileSize == 0) {
@@ -368,7 +349,6 @@ void BPBS_Processor::probeSingleFileMetadata(const QString& filePath) {
         emit metadataReady(filePath, info);
     }
 }
-
 void BPBS_Processor::runIoReaderLoop() {
     const size_t IO_BLOCK_SIZE = 4 * 1024 * 1024;
     std::vector<uint8_t> readChunk(IO_BLOCK_SIZE);

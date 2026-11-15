@@ -1,8 +1,6 @@
 #include "BPBS_MetaCache.h"
-
 #include <QDir>
 #include <algorithm>
-
 namespace {
     QString normalizeDirPath(const QString& path) {
         if (path.isEmpty()) return QString();
@@ -11,7 +9,6 @@ namespace {
         return clean;
     }
 }
-
 void BPBS_MetaCache::splitPath(const QString& fullPath, QString& outDomain, QString& outFileName) {
     QString clean = normalizeDirPath(fullPath);
     int lastSlash = clean.lastIndexOf('/');
@@ -23,7 +20,6 @@ void BPBS_MetaCache::splitPath(const QString& fullPath, QString& outDomain, QStr
         outFileName = clean;
     }
 }
-
 void BPBS_MetaCache::setCurrentDomain(const QString& domainId) {
     QString cleanDomain = normalizeDirPath(domainId);
     if (cleanDomain.isEmpty()) return;
@@ -38,7 +34,6 @@ void BPBS_MetaCache::setCurrentDomain(const QString& domainId) {
         m_activeDomain = bucket;
     }
 }
-
 MetadataPriority BPBS_MetaCache::getPriority(const QString& domainId, const QString& fileName, qint64 currentFileSize) const {
     std::shared_lock<std::shared_mutex> lock(m_mutex);
     const BPBS_DomainMetaBucket* targetBucket = nullptr;
@@ -63,23 +58,19 @@ MetadataPriority BPBS_MetaCache::getPriority(const QString& domainId, const QStr
     }
     return r.priority;
 }
-
 MetadataPriority BPBS_MetaCache::getPriority(const QString& filePath, qint64 currentFileSize) const {
     QString domain, fileName;
     splitPath(filePath, domain, fileName);
     return getPriority(domain, fileName, currentFileSize);
 }
-
 bool BPBS_MetaCache::isKnownInvalid(const QString& domainId, const QString& fileName, qint64 currentFileSize) const {
     return getPriority(domainId, fileName, currentFileSize) == MetadataPriority::InvalidAudio;
 }
-
 bool BPBS_MetaCache::isKnownInvalid(const QString& filePath, qint64 currentFileSize) const {
     QString domain, fileName;
     splitPath(filePath, domain, fileName);
     return isKnownInvalid(domain, fileName, currentFileSize);
 }
-
 bool BPBS_MetaCache::query(const QString& domainId, const QString& fileName, qint64 currentFileSize,
                            BPBS_AudioMetadata& outMeta, MetadataPriority& outPriority) const
 {
@@ -111,7 +102,6 @@ bool BPBS_MetaCache::query(const QString& domainId, const QString& fileName, qin
     outMeta = r.metadata;
     return (r.priority != MetadataPriority::Unprobed);
 }
-
 bool BPBS_MetaCache::query(const QString& filePath, qint64 currentFileSize,
                            BPBS_AudioMetadata& outMeta, MetadataPriority& outPriority) const
 {
@@ -119,7 +109,6 @@ bool BPBS_MetaCache::query(const QString& filePath, qint64 currentFileSize,
     splitPath(filePath, domain, fileName);
     return query(domain, fileName, currentFileSize, outMeta, outPriority);
 }
-
 bool BPBS_MetaCache::tryUpgrade(const QString& domainId, const QString& fileName, qint64 fileSize,
                                 MetadataPriority priority, const BPBS_AudioMetadata& meta)
 {
@@ -167,7 +156,6 @@ bool BPBS_MetaCache::tryUpgrade(const QString& domainId, const QString& fileName
     bucket->fileTable.insert(fileName, std::move(newRecord));
     return true;
 }
-
 bool BPBS_MetaCache::tryUpgrade(const QString& filePath, qint64 fileSize,
                                 MetadataPriority priority, const BPBS_AudioMetadata& meta)
 {
@@ -175,7 +163,6 @@ bool BPBS_MetaCache::tryUpgrade(const QString& filePath, qint64 fileSize,
     splitPath(filePath, domain, fileName);
     return tryUpgrade(domain, fileName, fileSize, priority, meta);
 }
-
 void BPBS_MetaCache::markInvalidAudio(const QString& domainId, const QString& fileName, qint64 fileSize) {
     if (domainId.isEmpty() || fileName.isEmpty()) return;
     QString cleanDomain = normalizeDirPath(domainId);
@@ -203,19 +190,16 @@ void BPBS_MetaCache::markInvalidAudio(const QString& domainId, const QString& fi
         bucket->fileTable.insert(fileName, std::move(record));
     }
 }
-
 void BPBS_MetaCache::markInvalidAudio(const QString& filePath, qint64 fileSize) {
     QString domain, fileName;
     splitPath(filePath, domain, fileName);
     markInvalidAudio(domain, fileName, fileSize);
 }
-
 void BPBS_MetaCache::clear() {
     std::unique_lock<std::shared_mutex> lock(m_mutex);
     m_domains.clear();
     m_activeDomain.reset();
 }
-
 void BPBS_MetaCache::clearDomain(const QString& domainId) {
     QString cleanDomain = normalizeDirPath(domainId);
     std::unique_lock<std::shared_mutex> lock(m_mutex);
@@ -224,7 +208,6 @@ void BPBS_MetaCache::clearDomain(const QString& domainId) {
         m_activeDomain.reset();
     }
 }
-
 int BPBS_MetaCache::totalRecordsCount() const {
     std::shared_lock<std::shared_mutex> lock(m_mutex);
     int total = 0;
@@ -233,7 +216,6 @@ int BPBS_MetaCache::totalRecordsCount() const {
     }
     return total;
 }
-
 qint64 BPBS_MetaCache::estimatedMemoryUsage() const {
     std::shared_lock<std::shared_mutex> lock(m_mutex);
     qint64 total = sizeof(BPBS_MetaCache);

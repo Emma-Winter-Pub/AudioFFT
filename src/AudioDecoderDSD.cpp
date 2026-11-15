@@ -70,8 +70,8 @@ namespace {
         double chunk_duration = chunk.trim_end_sec - chunk.trim_start_sec;
         if (chunk_duration < 0) chunk_duration = 0;
         size_t expected_samples = static_cast<size_t>(chunk_duration * codecCtx->sample_rate * 1.1);
-        try { 
-            threadPcm.reserve(expected_samples); 
+        try {
+            threadPcm.reserve(expected_samples);
         } catch (...) {}
         AVFramePtr frame(av_frame_alloc());
         AVPacketPtr pkt(av_packet_alloc());
@@ -101,7 +101,7 @@ namespace {
                         if (frame_start_time >= chunk.trim_end_sec) {
                             av_frame_unref(frame.get());
                             finished = true;
-                            break; 
+                            break;
                         }
                         int skip_samples = 0;
                         int valid_samples = frame->nb_samples;
@@ -120,7 +120,7 @@ namespace {
                         int copy_count = valid_samples - skip_samples;
                         if (copy_count > 0) {
                             int max_out = swr_get_out_samples(swrCtx.get(), frame->nb_samples);
-                            AlignedVector<T> buffer(max_out); 
+                            AlignedVector<T> buffer(max_out);
                             uint8_t* out_data[1] = { reinterpret_cast<uint8_t*>(buffer.data()) };
                             int out_samples = swr_convert(swrCtx.get(), out_data, max_out, (const uint8_t**)frame->data, frame->nb_samples);
                             if (out_samples > 0) {
@@ -129,8 +129,8 @@ namespace {
                                 int out_copy = static_cast<int>(copy_count * ratio);
                                 if (out_skip + out_copy > out_samples) out_copy = out_samples - out_skip;
                                 if (out_copy > 0) {
-                                    threadPcm.insert(threadPcm.end(), 
-                                                     buffer.begin() + out_skip, 
+                                    threadPcm.insert(threadPcm.end(),
+                                                     buffer.begin() + out_skip,
                                                      buffer.begin() + out_skip + out_copy);
                                 }
                             }
@@ -202,13 +202,13 @@ namespace {
 }
 
 bool AudioDecoderDSD::execute(
-    const QString& filePath, 
-    int trackIndex, 
-    int channelIndex, 
+    const QString& filePath,
+    int trackIndex,
+    int channelIndex,
     int sourceBitDepth,
-    PCMDataVariant& outPcmData, 
-    AudioDecoderTypes::AudioMetadata& outMetadata, 
-    AudioDecoderTypes::LogCallback logCb, 
+    PCMDataVariant& outPcmData,
+    AudioDecoderTypes::AudioMetadata& outMetadata,
+    AudioDecoderTypes::LogCallback logCb,
     ExecutionMode mode,
     double startSec,
     double endSec
@@ -229,8 +229,8 @@ bool AudioDecoderDSD::execute(
     double rangeDuration = effectiveEnd - startSec;
     if (rangeDuration < 0) rangeDuration = 0;
     outMetadata.preciseDurationMicroseconds = static_cast<long long>(rangeDuration * 1000000.0);
-    const double THRESHOLD_SECONDS = 1.0; 
-    if (rangeDuration < THRESHOLD_SECONDS) return false; 
+    const double THRESHOLD_SECONDS = 1.0;
+    if (rangeDuration < THRESHOLD_SECONDS) return false;
     unsigned int num_threads = std::thread::hardware_concurrency();
     if (num_threads == 0) num_threads = 2;
     if (logCb) logCb(QString(AudioDecoderDSD::tr("        [线程] %1 线程")).arg(num_threads));
@@ -245,7 +245,7 @@ bool AudioDecoderDSD::execute(
         int64_t pts_seek = av_rescale_q(static_cast<int64_t>(t_start * AV_TIME_BASE), AV_TIME_BASE_Q, stream->time_base);
         int64_t pts_until = av_rescale_q(static_cast<int64_t>(t_end * AV_TIME_BASE), AV_TIME_BASE_Q, stream->time_base);
         if (i == num_threads - 1 && endSec <= 0.001) {
-            pts_until = std::numeric_limits<int64_t>::max(); 
+            pts_until = std::numeric_limits<int64_t>::max();
         }
         chunks.push_back({(int)i, pts_seek, pts_until, t_start, t_end});
     }
@@ -285,14 +285,7 @@ bool AudioDecoderDSD::execute(
         finalPcm.reserve(total_size);
         for(auto& pair : results) {
             finalPcm.insert(finalPcm.end(), pair.second.begin(), pair.second.end());
-            AlignedVector<T>().swap(pair.second); 
-        }
-        size_t currentSize = finalPcm.size();
-        size_t bytes = currentSize * sizeof(T);
-        size_t alignedBytes = (bytes + 63) & ~63;
-        if (alignedBytes > bytes) {
-            size_t alignedCount = alignedBytes / sizeof(T);
-            finalPcm.resize(alignedCount, 0);
+            AlignedVector<T>().swap(pair.second);
         }
         outPcmData = std::move(finalPcm);
         return true;

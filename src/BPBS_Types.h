@@ -1,5 +1,4 @@
 #pragma once
-
 #include "AlignedAllocator.h"
 #include "FFTWindowFunctions.h"
 #include "MappingCurves.h"
@@ -7,7 +6,6 @@
 #include "BatchFullLoadConfig.h"
 #include "AudioExtensionList.h"
 #include "BPBS_Buffer.h"
-
 #include <vector>
 #include <variant>
 #include <memory>
@@ -17,17 +15,14 @@
 #include <QByteArray>
 #include <QList>
 #include <QStringList>
-
 class BPBS_CancellationToken;
 using BPBS_Pcm32 = std::vector<float, AlignedAllocator<float, 64>>;
 using BPBS_Pcm64 = std::vector<double, AlignedAllocator<double, 64>>;
 using BPBS_PcmVariant = std::variant<BPBS_Pcm32, BPBS_Pcm64>;
-
 enum class BPBS_Precision {
     Float32,
     Float64
 };
-
 struct BPBS_CalcParams {
     int imageHeight = BatchFullLoadConfig::DEFAULT_IMAGE_HEIGHT;
     double timeInterval = BatchFullLoadConfig::DEFAULT_TIME_INTERVAL;
@@ -69,7 +64,6 @@ struct BPBS_CalcParams {
         return !(*this == o);
     }
 };
-
 struct BPBS_VisualParams {
     QString paletteId = "0000";
     bool paletteInverted = false;
@@ -83,13 +77,11 @@ struct BPBS_VisualParams {
         return !(*this == o);
     }
 };
-
 enum class BPBS_PreemptResult {
     NotOwned,
     Preempted_SSD,
     Preempted_HDD
 };
-
 struct BPBS_DemandItem {
     QString filePath;
     int rank = 0;
@@ -100,7 +92,6 @@ struct BPBS_DemandItem {
     std::shared_ptr<BPBS_Buffer> buffer;
     bool isReaderAssigned = false;
 };
-
 struct BPBS_WorkerSlot {
     int workerId = -1;
     QString filePath;
@@ -116,13 +107,11 @@ struct BPBS_WorkerSlot {
         }
     }
 };
-
 struct BPBS_DomainContext {
     QString domainId;
     qint64 leaveTime = 0;
     bool isCurrent = false;
 };
-
 struct BPBS_TrackInfo {
     int index = 0;
     int channels = 0;
@@ -130,7 +119,6 @@ struct BPBS_TrackInfo {
     QString channelLayout;
     QStringList channelNames;
 };
-
 struct BPBS_AudioMetadata {
     QString filePath;
     qint64 fileSizeBytes = 0;
@@ -158,7 +146,6 @@ struct BPBS_AudioMetadata {
     QString preciseBitrateKbpsText;
     QString preciseDurationText;
 };
-
 struct BPBS_Settings {
     int threadCount = 0;
     QString inputPath;

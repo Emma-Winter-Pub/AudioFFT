@@ -1,8 +1,6 @@
 #pragma once
-
 #include "WindowNavBarViewMode.h"
 #include "BPBS_MetaCache.h"
-
 #include <QString>
 #include <QDateTime>
 #include <QIcon>
@@ -10,14 +8,12 @@
 #include <QMetaType>
 #include <cstdint>
 #include <limits>
-
 enum class GalleryItemCategory {
     Folder,
     AudioFile,
     OtherFile
 };
 Q_DECLARE_METATYPE(GalleryItemCategory)
-
 enum class GalleryColumnType {
     Name = 0,
     DateModified = 1,
@@ -38,7 +34,6 @@ enum class GalleryColumnType {
     ColumnCount = 16
 };
 Q_DECLARE_METATYPE(GalleryColumnType)
-
 struct GalleryItemData {
     QString fileName;
     QString absolutePath;
@@ -61,7 +56,7 @@ struct GalleryItemData {
     int metadataPriority = 0;
     double durationSec = 0.0;
     QString formattedDuration;
-    long long bitrate = 0;
+    double bitrate = 0.0;
     QString formattedBitrate;
     int sampleRate = 0;
     QString formattedSampleRate;

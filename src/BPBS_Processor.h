@@ -1,10 +1,8 @@
 #pragma once
-
 #include "BPBS_Types.h"
 #include "BPBS_Cache.h"
 #include "BPBS_MetaCache.h"
 #include "BPBS_DemandQueue.h"
-
 #include <QObject>
 #include <QThreadPool>
 #include <QThread>
@@ -16,7 +14,6 @@
 #include <atomic>
 #include <memory>
 #include <condition_variable>
-
 class BPBS_Worker;
 class BPBS_Processor : public QObject {
     Q_OBJECT
@@ -37,6 +34,8 @@ public:
     BPBS_Settings currentSettings() const;
     QString currentDomain() const;
     void updateForegroundMetadata(const QString& filePath, const BPBS_AudioMetadata& meta);
+    void setIconRetentionCount(int count);
+    int iconRetentionCount() const;
 public slots:
     void startPreviewWorkers();
     void pause();

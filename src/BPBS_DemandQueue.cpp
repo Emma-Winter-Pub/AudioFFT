@@ -1,9 +1,7 @@
 #include "BPBS_DemandQueue.h"
 #include "AudioCodecWeights.h"
-
 #include <algorithm>
 #include <cmath>
-
 namespace {
     constexpr qint64 ONE_MB = 1024LL * 1024LL;
     double calculateCost(const BPBS_DemandItem& item) noexcept {
@@ -39,7 +37,6 @@ namespace {
         return a.filePath < b.filePath;
     }
 }
-
 BPBS_DemandQueue::BPBS_DemandQueue(int maxWorkers)
     : m_maxWorkers(std::max(1, maxWorkers))
     , m_slots(std::max(1, maxWorkers))
@@ -48,11 +45,9 @@ BPBS_DemandQueue::BPBS_DemandQueue(int maxWorkers)
         m_slots[i].workerId = i + 1;
     }
 }
-
 BPBS_DemandQueue::~BPBS_DemandQueue() {
     stop();
 }
-
 size_t BPBS_DemandQueue::getSlotIndex(int workerId) const noexcept {
     if (workerId >= 1 && workerId <= m_maxWorkers) {
         return static_cast<size_t>(workerId - 1);
@@ -62,12 +57,10 @@ size_t BPBS_DemandQueue::getSlotIndex(int workerId) const noexcept {
     }
     return 0;
 }
-
 void BPBS_DemandQueue::setFolderFileList(const QList<BPBS_DemandItem>& allFiles) {
     std::lock_guard<std::mutex> lock(m_mutex);
     m_folderFiles = allFiles;
 }
-
 void BPBS_DemandQueue::updateViewportRange(int firstRow, int lastRow,
                                           const BPBS_Cache& cache,
                                           const BPBS_MetaCache& metaCache,
@@ -149,7 +142,6 @@ void BPBS_DemandQueue::updateViewportRange(int firstRow, int lastRow,
     reconcileSlots_Locked();
     m_cv.notify_all();
 }
-
 void BPBS_DemandQueue::reconcileSlots_Locked() {
     for (auto& slot : m_slots) {
         if (!slot.isBusy()) continue;
@@ -172,7 +164,6 @@ void BPBS_DemandQueue::reconcileSlots_Locked() {
         }
     }
 }
-
 bool BPBS_DemandQueue::hasClaimableTask_Locked() const noexcept {
     if (m_Bcalc.isEmpty()) return false;
     const bool isFast = m_isFastStorage.load(std::memory_order_relaxed);
@@ -197,7 +188,6 @@ bool BPBS_DemandQueue::hasClaimableTask_Locked() const noexcept {
     }
     return false;
 }
-
 void BPBS_DemandQueue::assignBufferAndCodec(const QString& filePath, std::shared_ptr<BPBS_Buffer> buffer, int codecId) {
     std::lock_guard<std::mutex> lock(m_mutex);
     for (auto& item : m_Bcalc) {
@@ -209,7 +199,6 @@ void BPBS_DemandQueue::assignBufferAndCodec(const QString& filePath, std::shared
     }
     m_cv.notify_all();
 }
-
 std::optional<BPBS_DemandItem> BPBS_DemandQueue::claim(
     int workerId,
     std::shared_ptr<BPBS_CancellationToken>& outToken,
@@ -260,7 +249,6 @@ std::optional<BPBS_DemandItem> BPBS_DemandQueue::claim(
     }
     return std::nullopt;
 }
-
 void BPBS_DemandQueue::finishTask(int workerId, QString* outReleasedP1File) {
     std::lock_guard<std::mutex> lock(m_mutex);
     size_t slotIdx = getSlotIndex(workerId);
@@ -276,7 +264,6 @@ void BPBS_DemandQueue::finishTask(int workerId, QString* outReleasedP1File) {
     }
     m_cv.notify_one();
 }
-
 void BPBS_DemandQueue::markCompleted(const QString& filePath) {
     std::lock_guard<std::mutex> lock(m_mutex);
     bool removed = false;
@@ -297,21 +284,28 @@ void BPBS_DemandQueue::markCompleted(const QString& filePath) {
         m_cv.notify_all();
     }
 }
-
-void BPBS_DemandQueue::setMemorySuspended(bool suspended) {
+void BPBS_DemandQueue::setMemorySuspended(bool suspended, int triggerRank) {
     {
         std::lock_guard<std::mutex> lock(m_mutex);
         m_memorySuspended.store(suspended, std::memory_order_relaxed);
+        if (suspended) {
+            for (auto& slot : m_slots) {
+                if (!slot.isBusy()) continue;
+                int slotRank = m_calcRankMap.value(slot.filePath, std::numeric_limits<int>::max());
+                if (triggerRank < 0 || slotRank >= triggerRank) {
+                    if (slot.token) slot.token->cancelTask();
+                    if (slot.buffer) slot.buffer->abort();
+                }
+            }
+        }
     }
     if (!suspended) {
         m_cv.notify_all();
     }
 }
-
 bool BPBS_DemandQueue::isMemorySuspended() const noexcept {
     return m_memorySuspended.load(std::memory_order_relaxed);
 }
-
 BPBS_PreemptResult BPBS_DemandQueue::preemptP1(const QString& filePath, bool isFastStorage) {
     std::lock_guard<std::mutex> lock(m_mutex);
     m_p1FilePath = filePath;
@@ -335,19 +329,16 @@ BPBS_PreemptResult BPBS_DemandQueue::preemptP1(const QString& filePath, bool isF
         return BPBS_PreemptResult::Preempted_HDD;
     }
 }
-
 void BPBS_DemandQueue::clearP1File() {
     std::lock_guard<std::mutex> lock(m_mutex);
     m_p1FilePath.clear();
     m_hddWaitingP1File.clear();
     m_cv.notify_all();
 }
-
 bool BPBS_DemandQueue::isP1File(const QString& filePath) const {
     std::lock_guard<std::mutex> lock(m_mutex);
     return !m_p1FilePath.isEmpty() && m_p1FilePath == filePath;
 }
-
 void BPBS_DemandQueue::clearAndAbortAll() {
     std::lock_guard<std::mutex> lock(m_mutex);
     m_memorySuspended.store(false, std::memory_order_relaxed);
@@ -367,7 +358,6 @@ void BPBS_DemandQueue::clearAndAbortAll() {
     }
     m_cv.notify_all();
 }
-
 void BPBS_DemandQueue::stop() {
     {
         std::lock_guard<std::mutex> lock(m_mutex);
@@ -380,7 +370,6 @@ void BPBS_DemandQueue::stop() {
     }
     m_cv.notify_all();
 }
-
 void BPBS_DemandQueue::setPaused(bool paused) {
     {
         std::lock_guard<std::mutex> lock(m_mutex);
@@ -390,12 +379,10 @@ void BPBS_DemandQueue::setPaused(bool paused) {
         m_cv.notify_all();
     }
 }
-
 int BPBS_DemandQueue::calcDemandCount() const {
     std::lock_guard<std::mutex> lock(m_mutex);
     return m_Bcalc.size();
 }
-
 int BPBS_DemandQueue::activeWorkerCount() const {
     std::lock_guard<std::mutex> lock(m_mutex);
     int count = 0;
@@ -404,21 +391,17 @@ int BPBS_DemandQueue::activeWorkerCount() const {
     }
     return count;
 }
-
 QList<BPBS_DemandItem> BPBS_DemandQueue::currentB() const {
     std::lock_guard<std::mutex> lock(m_mutex);
     return m_B;
 }
-
 void BPBS_DemandQueue::setFastStorage(bool isFast) noexcept {
     m_isFastStorage.store(isFast, std::memory_order_relaxed);
     m_cv.notify_all();
 }
-
 bool BPBS_DemandQueue::isFastStorage() const noexcept {
     return m_isFastStorage.load(std::memory_order_relaxed);
 }
-
 std::optional<BPBS_DemandItem> BPBS_DemandQueue::claimNextForReader() {
     std::lock_guard<std::mutex> lock(m_mutex);
     if (m_isFastStorage.load(std::memory_order_relaxed) ||

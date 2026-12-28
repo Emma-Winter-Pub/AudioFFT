@@ -54,9 +54,10 @@ Built with **Qt 6 + FFmpeg + FFTW3**, every step — decoding, FFT computation, 
 ### For Windows 10/11 Users
 1. Navigate to the **[Releases](../../releases)** page of this repository.
 2. Download the latest `AudioFFT_v1.3_Win-x64.zip`.
-3. Extract the ZIP file to any folder.
-4. Install `vc_redist.x64.exe` ([Microsoft Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe)).
-5. Run `AudioFFT.exe`. No installation is required.
+3. 中文用户可以下载测试版 `AudioFFT_v1.4_win_x64_Beta.zip`.
+4. Extract the ZIP file to any folder.
+5. Install `vc_redist.x64.exe` ([Microsoft Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe)).
+6. Run `AudioFFT.exe`.
 
 ### For Linux Deepin Desktop Users
 1. Navigate to the **[Releases](../../releases)** page of this repository.
